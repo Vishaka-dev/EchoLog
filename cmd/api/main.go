@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/Vishaka-dev/EchoLog/internal/cache"
 	"github.com/Vishaka-dev/EchoLog/internal/config"
 	"github.com/Vishaka-dev/EchoLog/internal/database"
 	"github.com/Vishaka-dev/EchoLog/internal/health"
@@ -23,6 +24,7 @@ func main() {
 	}
 	logger := config.NewLogger(cfg.AppEnv)
 
+	// postgres connection
 	dbCtx, dbCancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer dbCancel()
 
@@ -35,6 +37,19 @@ func main() {
 
 	logger.Info("connected to PostgreSQL successfully")
 
+	// redis connection
+	redisCtx, redisCancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer redisCancel()
+
+	redisClient, err := cache.Connect(redisCtx, cfg)
+	if err != nil {
+		logger.Error("Redis initilization failde", "error", err)
+		os.Exit(1)
+	}
+	defer redisClient.Close()
+
+	logger.Info("connnected to Redis successfully")
+
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", health.Handler)
 	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
@@ -42,15 +57,27 @@ func main() {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
-		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
-		defer cancel()
 
-		if err := dbPool.Ping(ctx); err != nil {
+		// check postgres
+		dbCtx, dbCancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer dbCancel()
+
+		if err := dbPool.Ping(dbCtx); err != nil {
+			logger.Error("PostgreSql is not ready", "error", err)
 			http.Error(w, "database unavailable", http.StatusServiceUnavailable)
 			return
 		}
+		// check redis
+		redisCtx, redisCancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer redisCancel()
+		if err := redisClient.Ping(redisCtx).Err(); err != nil {
+			logger.Error("Redis is not ready", "error", err)
+			http.Error(w, "Redis unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		fmt.Fprintln(w, `{"status":"ready"}`)
+		fmt.Fprintln(w, `{"status":"ready","postgres":"connected","redis":"connected"}`)
 	})
 
 	server := &http.Server{
