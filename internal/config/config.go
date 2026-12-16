@@ -26,7 +26,7 @@ func Load() (*Config, error) {
 	port := getEnv("APP_PORT", "8080")
 
 	if _, err := strconv.Atoi(port); err != nil {
-		return nil, fmt.Errorf("invalid APP_PORT: %w, err")
+		return nil, fmt.Errorf("invalid APP_PORT: %w", err)
 	}
 	cfg := &Config{
 		AppEnv:           getEnv("APP_ENV", "development"),

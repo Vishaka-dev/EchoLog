@@ -22,7 +22,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	response := Response{
 		Status:    "healthy",
-		Service:   "credential-shield",
+		Service:   "EchoLog",
 		Timestamp: time.Now().UTC(),
 	}
 
