@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/Vishaka-dev/EchoLog/internal/config"
-	"github.com/Vishaka-dev/EchoLog/internal/health"
 	"github.com/Vishaka-dev/EchoLog/internal/database"
+	"github.com/Vishaka-dev/EchoLog/internal/health"
 )
 
 func main() {
@@ -35,11 +35,10 @@ func main() {
 
 	logger.Info("connected to PostgreSQL successfully")
 
-
 	mux := http.NewServeMux()
 	mux.HandleFunc("/health", health.Handler)
-	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request){
-		if r.Method != http.MethodGet{
+	mux.HandleFunc("/ready", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
@@ -77,12 +76,12 @@ func main() {
 		}
 	}()
 
-		select {
-		case err := <-serverError:
-			logger.Error("HTTP server failed", "error", err)
-		case sig := <-stop:
-			logger.Info("Shutdown signal received", "signal", sig.String())
-		}
+	select {
+	case err := <-serverError:
+		logger.Error("HTTP server failed", "error", err)
+	case sig := <-stop:
+		logger.Info("Shutdown signal received", "signal", sig.String())
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

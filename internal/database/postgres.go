@@ -3,19 +3,19 @@ package database
 import (
 	"context"
 	"fmt"
+	"github.com/Vishaka-dev/EchoLog/internal/config"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"net"
 	"net/url"
 	"time"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/Vishaka-dev/EchoLog/internal/config"
 )
 
 func Connect(ctx context.Context, cfg *config.Config) (*pgxpool.Pool, error) {
 	databaseURL := url.URL{
 		Scheme: "postgres",
-		User: url.UserPassword(cfg.PostgresUser, cfg.PostgresPassword),
-		Host: net.JoinHostPort(cfg.PostgresHost, cfg.PostgresPort),
-		Path: cfg.PostgresDB,
+		User:   url.UserPassword(cfg.PostgresUser, cfg.PostgresPassword),
+		Host:   net.JoinHostPort(cfg.PostgresHost, cfg.PostgresPort),
+		Path:   cfg.PostgresDB,
 	}
 	poolConfig, err := pgxpool.ParseConfig(databaseURL.String())
 	if err != nil {
