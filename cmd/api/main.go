@@ -13,6 +13,7 @@ import (
 	"github.com/Vishaka-dev/EchoLog/internal/cache"
 	"github.com/Vishaka-dev/EchoLog/internal/config"
 	"github.com/Vishaka-dev/EchoLog/internal/database"
+	"github.com/Vishaka-dev/EchoLog/internal/event"
 	"github.com/Vishaka-dev/EchoLog/internal/health"
 )
 
@@ -79,6 +80,7 @@ func main() {
 		w.WriteHeader(http.StatusOK)
 		fmt.Fprintln(w, `{"status":"ready","postgres":"connected","redis":"connected"}`)
 	})
+	mux.HandleFunc("/api/v1/events", event.IngestHandler())
 
 	server := &http.Server{
 		Addr:         ":" + cfg.AppPort,
